@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"sync"
 )
@@ -17,15 +18,28 @@ import (
 // Здесь ... - variardic parameters - тип параметров, которые позволяют
 // принимать 0 или более аргументов конкретного типа.
 
-func fanIn(channels ...chan int) chan int {
-	result := make(chan int)
-	var wg sync.WaitGroup
-	for _, chanIn := range channels {
-		wg.Add(1)
+func fanIn[T any](ctx context.Context, channels ...<-chan T) chan T {
+	result := make(chan T)
+	wg := sync.WaitGroup{}
+	wg.Add(len(channels))
+
+	for _, channel := range channels {
 		go func() {
 			defer wg.Done()
-			for num := range chanIn {
-				result <- num
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case value, ok := <-channel:
+					if !ok {
+						return
+					}
+					select {
+					case result <- value:
+					case <-ctx.Done():
+						return
+					}
+				}
 			}
 		}()
 	}
@@ -39,6 +53,8 @@ func fanIn(channels ...chan int) chan int {
 }
 
 func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
 	chan1 := make(chan int)
 	chan2 := make(chan int)
@@ -81,7 +97,9 @@ func main() {
 		}
 	}()
 
-	for num := range fanIn(chan1, chan2, chan3, chan4, chan5) {
+	resultCh := fanIn(ctx, chan1, chan2, chan3, chan4, chan5)
+
+	for num := range resultCh {
 		fmt.Println(num)
 	}
 }

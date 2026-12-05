@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"sync"
 )
@@ -12,28 +13,51 @@ import (
 // 2) Вернули массив результирующих каналов
 // 3) Асинхронно начинаем писать данные в каналы
 
-func fanOut(inputCh <-chan int, n int) []chan int {
-	channels := make([]chan int, 0, n)
-	for j := 0; j < n; j++ {
-		channel := make(chan int)
-		channels = append(channels, channel)
+func fanOut[T any](ctx context.Context, inputCh <-chan T, n int) []<-chan T {
+	result := make([]chan T, n)
+	readOnly := make([]<-chan T, n)
+
+	for i := range result {
+		ch := make(chan T)
+		result[i] = ch
+		readOnly[i] = ch
 	}
-	var i int
+
 	go func() {
 		defer func() {
-			for _, channel := range channels {
-				close(channel)
+			for i := range result {
+				close(result[i])
 			}
 		}()
-		for num := range inputCh {
-			channels[i] <- num
-			i = (i + 1) % n
+
+		idx := 0
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case value, ok := <-inputCh:
+				if !ok {
+					return
+				}
+
+				select {
+				case <-ctx.Done():
+					return
+				case result[idx] <- value:
+					idx = (idx + 1) % n
+				}
+			}
 		}
 	}()
-	return channels
+
+	return readOnly
 }
 
 func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	var wg sync.WaitGroup
 	inputChan := make(chan int)
 	wg.Add(1)
@@ -44,7 +68,7 @@ func main() {
 			inputChan <- i
 		}
 	}()
-	channels := fanOut(inputChan, 5)
+	channels := fanOut(ctx, inputChan, 5)
 
 	for ind, channel := range channels {
 		wg.Add(1)
