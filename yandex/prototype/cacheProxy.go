@@ -89,7 +89,7 @@ func New(cfg Config, storage Storage[CacheItem], backend BackendClient) *CachePr
 		storage:    cacheStorage,
 		localCache: localCache,
 		cfg:        cfg,
-		timeClean:  1000*time.Second,
+		timeClean:  1000 * time.Second,
 	}
 
 	cache.RecoverStaleLocks()
@@ -136,14 +136,13 @@ func (cp *CacheProxy) checkCache(id string) ([]byte, bool, UUID) {
 			cp.storage.Update(elem.RecordUUID, elem)
 			return nil, false, elem.RecordUUID
 		}
-		if 
 	}
 
 	elem := CacheItem{
-		Key:                id,
-		LockToken:          cp.cacheId,
+		Key:           id,
+		LockToken:     cp.cacheId,
 		LockExpiresAt: time.Now().Add(cp.cfg.BackendTimeout),
-		InProgress:         true,
+		InProgress:    true,
 	}
 
 	uuid := cp.storage.Store(elem)

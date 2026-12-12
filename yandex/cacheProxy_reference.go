@@ -154,7 +154,7 @@ func (cp *CacheProxy) GetResource(id string) ([]byte, error) {
 	var value []byte
 	var hit, shouldWait bool
 	attempt := 0
-	
+
 	for {
 		value, hit, shouldWait, uuid = cp.checkCache(id)
 		if hit {
