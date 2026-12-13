@@ -12,8 +12,8 @@ type person struct {
 
 Далее представлены две функции, в каждой из которых создан либо обычный слайс, либо слайс указателей.
 
-Такая разница, поскольку при append, если вся capacity слайса израсходована, то создается 
-новый участок памяти, куда копируются все данные. Соответстсвенно, указатели меняются. 
+Такая разница, поскольку при append, если вся capacity слайса израсходована, то создается
+новый участок памяти, куда копируются все данные. Соответстсвенно, указатели меняются.
 
 */
 
@@ -65,16 +65,16 @@ func mapWithPointers() {
 	mapPointers[1] = &person{age: 25}
 
 	personTest := mapPointers[0]
-	personTest.age++
+	personTest.age++ // 31
 
 	for i := 2; i < 100; i++ {
 		mapPointers[i] = &person{age: 30 + i}
 	}
 
-	personTest.age++
+	personTest.age++ // 32
 
-	fmt.Println(personTest.age)
-	fmt.Println(mapPointers[0].age)
+	fmt.Println(personTest.age)     // 32
+	fmt.Println(mapPointers[0].age) // 32
 
 }
 
@@ -86,16 +86,16 @@ func mapWithoutPointers() {
 	mapWithout[1] = person{age: 25}
 
 	personTest := mapWithout[0]
-	personTest.age++
+	personTest.age++ // 31
 
 	for i := 2; i < 100; i++ {
 		mapWithout[i] = person{age: 30 + i}
 	}
 
-	personTest.age++
+	personTest.age++ // 32
 
-	fmt.Println(personTest.age)
-	fmt.Println(mapWithout[0].age)
+	fmt.Println(personTest.age)    // 32
+	fmt.Println(mapWithout[0].age) // 30
 }
 
 func main() {

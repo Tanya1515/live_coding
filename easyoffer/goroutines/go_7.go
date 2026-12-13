@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"sync"
 	"time"
@@ -14,19 +13,20 @@ import (
 
 func runnerStart() {
 	var wg sync.WaitGroup
+	mu := sync.Mutex{}
+	cond := sync.NewCond(&mu)
+	started := false
 
-	ctx, cancel := context.WithCancel(context.Background())
 	for i := 0; i < 3; i++ {
 		wg.Add(1)
-		go ready(ctx, i, &wg)
+		go ready(i, &wg, cond, &started)
 	}
 
-	Stready()
-	cancel()
+	Stready(cond, &started)
 	wg.Wait()
 }
 
-func Stready() {
+func Stready(cond *sync.Cond, started *bool) {
 	// Функция должна обеспечить, чтобы все горутины started
 	// одновременно после вызова этой функции
 	fmt.Println("На старт...")
@@ -34,11 +34,22 @@ func Stready() {
 	fmt.Println("Внимание...")
 	time.Sleep(1 * time.Second)
 	fmt.Println("МАРШ!")
+	cond.L.Lock()
+	*started = true
+	cond.Broadcast()
+	cond.L.Unlock()
 }
 
-func ready(ctx context.Context, id int, wg *sync.WaitGroup) {
+func ready(id int, wg *sync.WaitGroup, cond *sync.Cond, started *bool) {
 	fmt.Printf("Бегун %d на стартовой позиции\n", id)
-	<-ctx.Done()
+
+	cond.L.Lock()
+	for !*started {
+		fmt.Println("Waiting...")
+		cond.Wait()
+		fmt.Println("Signal...")
+	}
+	cond.L.Unlock()
 	// TODO: Бегун ждет команды "МАРШ!"
 
 	// Старт!

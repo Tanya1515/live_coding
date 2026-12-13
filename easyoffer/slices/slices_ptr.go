@@ -1,19 +1,19 @@
 package main
 
 import (
-  "fmt"
+	"fmt"
 )
 
 /*
 
-Начиная с go 1.22: 
+Начиная с go 1.22:
 
 0 64
-1 8  
+1 8
 2 32
 3 16
 
-До go 1.22: 
+До go 1.22:
 
 0 16
 1 16
@@ -24,14 +24,14 @@ import (
 
 // ptr
 func main() {
-  in := []int{64, 8, 32, 16}
-  out := make([]*int, len(in))
+	in := []int{64, 8, 32, 16}
+	out := make([]*int, len(in))
 
-  for idx, value := range in {
-    out[idx] = &value
-  }
+	for idx, value := range in {
+		out[idx] = &value
+	}
 
-  for idx, value := range out {
-    fmt.Println(idx, *value) 
-  }
+	for idx, value := range out {
+		fmt.Println(idx, *value)
+	}
 }

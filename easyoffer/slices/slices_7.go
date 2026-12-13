@@ -17,15 +17,5 @@ func mod(a []int) {
 func main() {
 	sl := []int{1, 2, 3, 4}
 	mod(sl)
-	fmt.Println(sl) // 5 5 5 5
+	fmt.Println(sl) // 1 2 3 4
 }
-
-/*
-
-Версия с append:
-
-5 5 5 5 5
-
-1 2 3 4
-
-*/

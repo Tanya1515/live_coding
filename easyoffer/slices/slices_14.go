@@ -50,8 +50,6 @@ func main() {
 	targets := make([]target, 0, 1e7) // 1e7 - 10 миллионов
 
 	// будет переполнение, поскольку int8 имеет диапозон от -128 до 127
-	// для int64 диапазоны: 
-	// для int32 диапазоны: 
 	for i := 0; i < cap(targets); i++ {
 		targets = append(targets, target{int8(i + 1), int64(i + 2), int8(i + 3), int64(i + 4), int32(i + 5)})
 	}
