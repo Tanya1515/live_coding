@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 // Pipeline - паттерн, при котором:
 
@@ -18,44 +21,72 @@ import "fmt"
 // 3) Следующая функция умножает каждое из чисел на 2
 // 4) В main-функции каждое из чисел печатается в канал.
 
-func gen() chan int {
-	chanGen := make(chan int, 5)
+func gen(ctx context.Context) <-chan int {
+	out := make(chan int, 5)
 	go func() {
-		defer close(chanGen)
-		for i := 1; i < 11; i++ {
-			chanGen <- i
+		defer close(out)
+		for i := 1; i <= 10; i++ {
+			select {
+			case out <- i:
+			case <-ctx.Done():
+				return
+			}
 		}
 	}()
-	return chanGen
+	return out
 }
 
-func add(inputChan chan int) chan int {
-	addChan := make(chan int, 5)
+func add(ctx context.Context, in <-chan int, delta int) <-chan int {
+	out := make(chan int, 5)
 	go func() {
-		defer close(addChan)
-		for num := range inputChan {
-			addChan <- num + 10
+		defer close(out)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case n, ok := <-in:
+				if !ok {
+					return
+				}
+				select {
+				case out <- n + delta:
+				case <-ctx.Done():
+					return
+				}
+			}
 		}
 	}()
-	return addChan
+	return out
 }
 
-func mul(inputChan chan int) chan int {
-	resultChan := make(chan int, 5)
+func mul(ctx context.Context, in <-chan int, factor int) <-chan int {
+	out := make(chan int, 5)
 	go func() {
-		defer close(resultChan)
-		for num := range inputChan {
-			resultChan <- num * 2
+		defer close(out)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case n, ok := <-in:
+				if !ok {
+					return
+				}
+				select {
+				case out <- n * factor:
+				case <-ctx.Done():
+					return
+				}
+			}
 		}
 	}()
-	return resultChan
+	return out
 }
 
 func main() {
-	result := gen()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-	for num := range mul(add(result)) {
+	for num := range mul(ctx, add(ctx, gen(ctx), 10), 2) {
 		fmt.Println(num)
 	}
-
 }
